@@ -1,0 +1,742 @@
+-- Lucky 8 ([สถิติ] ลูกบอลบ้าคลั่ง 8 ลูก) | Auto Pocket & Smart 8-Ball Sink (Native ScreenGui)
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+local Workspace = game:GetService("Workspace")
+
+local player = Players.LocalPlayer
+local camera = Workspace.CurrentCamera
+local playerGui = player:WaitForChild("PlayerGui")
+
+if playerGui:FindFirstChild("Lucky8_AutoPocket_GUI") then
+	playerGui.Lucky8_AutoPocket_GUI:Destroy()
+end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "Lucky8_AutoPocket_GUI"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.IgnoreGuiInset = false
+ScreenGui.DisplayOrder = 1000
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.Parent = playerGui
+
+local function makeDraggable(guiObject, dragHandle)
+	local dragging = false
+	local dragInput = nil
+	local dragStart = Vector2.zero
+	local startPos = UDim2.new()
+	local handle = dragHandle or guiObject
+
+	handle.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			dragging = true
+			dragStart = Vector2.new(input.Position.X, input.Position.Y)
+			startPos = guiObject.Position
+			dragInput = input
+
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then
+					dragging = false
+				end
+			end)
+		end
+	end)
+
+	handle.InputChanged:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement then
+			dragInput = input
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(input)
+		if dragging and input == dragInput then
+			local delta = Vector2.new(input.Position.X, input.Position.Y) - dragStart
+			guiObject.Position = UDim2.new(
+				startPos.X.Scale,
+				startPos.X.Offset + delta.X,
+				startPos.Y.Scale,
+				startPos.Y.Offset + delta.Y
+			)
+		end
+	end)
+end
+
+-- ปุ่มลอยเปิด/ปิดเมนู
+local OpenBtn = Instance.new("TextButton")
+OpenBtn.Name = "OpenBtn"
+OpenBtn.Size = UDim2.new(0, 52, 0, 52)
+OpenBtn.Position = UDim2.new(0.08, 0, 0.25, 0)
+OpenBtn.BackgroundColor3 = Color3.fromRGB(16, 18, 28)
+OpenBtn.TextColor3 = Color3.fromRGB(0, 235, 255)
+OpenBtn.Text = "POCKET"
+OpenBtn.Font = Enum.Font.GothamBold
+OpenBtn.TextSize = 11
+OpenBtn.Active = true
+OpenBtn.Draggable = true
+OpenBtn.Parent = ScreenGui
+
+local OpenCorner = Instance.new("UICorner")
+OpenCorner.CornerRadius = UDim.new(1, 0)
+OpenCorner.Parent = OpenBtn
+
+local OpenStroke = Instance.new("UIStroke")
+OpenStroke.Color = Color3.fromRGB(0, 220, 255)
+OpenStroke.Thickness = 1.8
+OpenStroke.Parent = OpenBtn
+
+-- ปุ่มลัดเปิด/ปิดเล่นอัตโนมัติลงหลุมบนมือถือ
+local QuickBtn = Instance.new("TextButton")
+QuickBtn.Name = "QuickBtn"
+QuickBtn.Size = UDim2.new(0, 52, 0, 52)
+QuickBtn.Position = UDim2.new(0.08, 0, 0.38, 0)
+QuickBtn.BackgroundColor3 = Color3.fromRGB(26, 30, 44)
+QuickBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+QuickBtn.Text = "🎯"
+QuickBtn.Font = Enum.Font.GothamBold
+QuickBtn.TextSize = 22
+QuickBtn.Active = true
+QuickBtn.Draggable = true
+QuickBtn.Parent = ScreenGui
+
+local QuickCorner = Instance.new("UICorner")
+QuickCorner.CornerRadius = UDim.new(1, 0)
+QuickCorner.Parent = QuickBtn
+
+local QuickStroke = Instance.new("UIStroke")
+QuickStroke.Color = Color3.fromRGB(0, 220, 255)
+QuickStroke.Thickness = 1.6
+QuickStroke.Parent = QuickBtn
+
+-- หน้าต่างหลัก
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 254, 0, 236)
+MainFrame.Position = UDim2.new(0.5, -127, 0.5, -118)
+MainFrame.BackgroundColor3 = Color3.fromRGB(14, 15, 22)
+MainFrame.BorderSizePixel = 0
+MainFrame.Visible = true
+MainFrame.Active = true
+MainFrame.Parent = ScreenGui
+
+local MainCorner = Instance.new("UICorner")
+MainCorner.CornerRadius = UDim.new(0, 12)
+MainCorner.Parent = MainFrame
+
+local MainStroke = Instance.new("UIStroke")
+MainStroke.Color = Color3.fromRGB(0, 220, 255)
+MainStroke.Thickness = 1.5
+MainStroke.Parent = MainFrame
+
+local TopBar = Instance.new("Frame")
+TopBar.Name = "TopBar"
+TopBar.Size = UDim2.new(1, 0, 0, 34)
+TopBar.BackgroundColor3 = Color3.fromRGB(23, 25, 36)
+TopBar.BorderSizePixel = 0
+TopBar.Parent = MainFrame
+
+local TopCorner = Instance.new("UICorner")
+TopCorner.CornerRadius = UDim.new(0, 12)
+TopCorner.Parent = TopBar
+
+local TitleLabel = Instance.new("TextLabel")
+TitleLabel.Size = UDim2.new(1, -40, 1, 0)
+TitleLabel.Position = UDim2.new(0, 12, 0, 0)
+TitleLabel.BackgroundTransparency = 1
+TitleLabel.Text = "LUCKY 8  |  AUTO POCKET"
+TitleLabel.TextColor3 = Color3.fromRGB(235, 245, 255)
+TitleLabel.Font = Enum.Font.GothamBold
+TitleLabel.TextSize = 12
+TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+TitleLabel.Parent = TopBar
+
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Name = "CloseBtn"
+CloseBtn.Size = UDim2.new(0, 30, 0, 26)
+CloseBtn.Position = UDim2.new(1, -35, 0, 4)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(55, 24, 36)
+CloseBtn.TextColor3 = Color3.fromRGB(255, 110, 140)
+CloseBtn.Text = "X"
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.TextSize = 12
+CloseBtn.Parent = TopBar
+
+local CloseCorner = Instance.new("UICorner")
+CloseCorner.CornerRadius = UDim.new(0, 8)
+CloseCorner.Parent = CloseBtn
+
+-- ปุ่มเปิด/ปิดโหมดเล่นอัตโนมัติลงหลุม
+local AutoSinkBtn = Instance.new("TextButton")
+AutoSinkBtn.Name = "AutoSinkBtn"
+AutoSinkBtn.Size = UDim2.new(1, -24, 0, 40)
+AutoSinkBtn.Position = UDim2.new(0, 12, 0, 44)
+AutoSinkBtn.BackgroundColor3 = Color3.fromRGB(28, 32, 46)
+AutoSinkBtn.TextColor3 = Color3.fromRGB(220, 230, 250)
+AutoSinkBtn.Text = "AUTO POCKET : OFF"
+AutoSinkBtn.Font = Enum.Font.GothamBold
+AutoSinkBtn.TextSize = 13
+AutoSinkBtn.Parent = MainFrame
+
+local AutoSinkCorner = Instance.new("UICorner")
+AutoSinkCorner.CornerRadius = UDim.new(0, 9)
+AutoSinkCorner.Parent = AutoSinkBtn
+
+-- ปุ่มโหมดลูก 8 อัตโนมัติ (AUTO / FORCE 8-BALL)
+local EightModeBtn = Instance.new("TextButton")
+EightModeBtn.Name = "EightModeBtn"
+EightModeBtn.Size = UDim2.new(1, -24, 0, 36)
+EightModeBtn.Position = UDim2.new(0, 12, 0, 90)
+EightModeBtn.BackgroundColor3 = Color3.fromRGB(25, 29, 42)
+EightModeBtn.TextColor3 = Color3.fromRGB(130, 235, 255)
+EightModeBtn.Text = "8-BALL : AUTO WHEN LAST"
+EightModeBtn.Font = Enum.Font.GothamBold
+EightModeBtn.TextSize = 12
+EightModeBtn.Parent = MainFrame
+
+local EightModeCorner = Instance.new("UICorner")
+EightModeCorner.CornerRadius = UDim.new(0, 9)
+EightModeCorner.Parent = EightModeBtn
+
+-- แสดงความแรงออโต้/ปรับขั้นต่ำ-สูงสุด
+local PowerLabel = Instance.new("TextLabel")
+PowerLabel.Size = UDim2.new(0.46, -12, 0, 32)
+PowerLabel.Position = UDim2.new(0, 12, 0, 132)
+PowerLabel.BackgroundColor3 = Color3.fromRGB(21, 23, 34)
+PowerLabel.TextColor3 = Color3.fromRGB(120, 255, 190)
+PowerLabel.Text = "SMART PWR"
+PowerLabel.Font = Enum.Font.GothamBold
+PowerLabel.TextSize = 11
+PowerLabel.Parent = MainFrame
+
+local PowerCorner = Instance.new("UICorner")
+PowerCorner.CornerRadius = UDim.new(0, 8)
+PowerCorner.Parent = PowerLabel
+
+local PowerDownBtn = Instance.new("TextButton")
+PowerDownBtn.Name = "PowerDownBtn"
+PowerDownBtn.Size = UDim2.new(0.24, 0, 0, 32)
+PowerDownBtn.Position = UDim2.new(0.48, 0, 0, 132)
+PowerDownBtn.BackgroundColor3 = Color3.fromRGB(34, 38, 54)
+PowerDownBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+PowerDownBtn.Text = "-"
+PowerDownBtn.Font = Enum.Font.GothamBold
+PowerDownBtn.TextSize = 16
+PowerDownBtn.Parent = MainFrame
+
+local PowerDownCorner = Instance.new("UICorner")
+PowerDownCorner.CornerRadius = UDim.new(0, 8)
+PowerDownCorner.Parent = PowerDownBtn
+
+local PowerUpBtn = Instance.new("TextButton")
+PowerUpBtn.Name = "PowerUpBtn"
+PowerUpBtn.Size = UDim2.new(0.24, -4, 0, 32)
+PowerUpBtn.Position = UDim2.new(0.74, 0, 0, 132)
+PowerUpBtn.BackgroundColor3 = Color3.fromRGB(34, 38, 54)
+PowerUpBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+PowerUpBtn.Text = "+"
+PowerUpBtn.Font = Enum.Font.GothamBold
+PowerUpBtn.TextSize = 16
+PowerUpBtn.Parent = MainFrame
+
+local PowerUpCorner = Instance.new("UICorner")
+PowerUpCorner.CornerRadius = UDim.new(0, 8)
+PowerUpCorner.Parent = PowerUpBtn
+
+local StatusLabel = Instance.new("TextLabel")
+StatusLabel.Size = UDim2.new(1, -24, 0, 52)
+StatusLabel.Position = UDim2.new(0, 12, 0, 172)
+StatusLabel.BackgroundTransparency = 1
+StatusLabel.Text = "พร้อมเล่นอัตโนมัติลงหลุม
+เหลือลูกดำลูกเดียวจะคำนวณหลุมโอกาสสูงสุดให้เอง"
+StatusLabel.TextColor3 = Color3.fromRGB(165, 180, 205)
+StatusLabel.Font = Enum.Font.Gotham
+StatusLabel.TextSize = 11
+StatusLabel.TextWrapped = true
+StatusLabel.Parent = MainFrame
+
+makeDraggable(MainFrame, TopBar)
+
+-- ตัวแปรระบบคำนวณหลุมและเล่นอัตโนมัติ
+local autoPocketEnabled = false
+local forceEightBallMode = false
+local powerOffset = 0 -- ปรับเพิ่ม/ลดแรงแทงอัตโนมัติ (-25 ถึง +25)
+local autoThread = nil
+local previewConn = nil
+local toggleDebounce = false
+
+local cueLinePart = Instance.new("Part")
+cueLinePart.Name = "Lucky8_CueAimLine"
+cueLinePart.Anchored = true
+cueLinePart.CanCollide = false
+cueLinePart.Material = Enum.Material.Neon
+cueLinePart.Color = Color3.fromRGB(0, 235, 170)
+cueLinePart.Transparency = 0.2
+cueLinePart.Size = Vector3.new(0.09, 0.09, 1)
+cueLinePart.Parent = nil
+
+local pocketLinePart = Instance.new("Part")
+pocketLinePart.Name = "Lucky8_PocketAimLine"
+pocketLinePart.Anchored = true
+pocketLinePart.CanCollide = false
+pocketLinePart.Material = Enum.Material.Neon
+pocketLinePart.Color = Color3.fromRGB(255, 215, 50)
+pocketLinePart.Transparency = 0.2
+pocketLinePart.Size = Vector3.new(0.08, 0.08, 1)
+pocketLinePart.Parent = nil
+
+local ghostBallPart = Instance.new("Part")
+ghostBallPart.Name = "Lucky8_GhostContactBall"
+ghostBallPart.Shape = Enum.PartType.Ball
+ghostBallPart.Anchored = true
+ghostBallPart.CanCollide = false
+ghostBallPart.Material = Enum.Material.Neon
+ghostBallPart.Color = Color3.fromRGB(255, 75, 130)
+ghostBallPart.Transparency = 0.35
+ghostBallPart.Size = Vector3.new(0.9, 0.9, 0.9)
+ghostBallPart.Parent = nil
+
+local currentPlan = nil
+
+local function isBallPart(inst)
+	if not inst or not inst:IsA("BasePart") then return false end
+	if inst.Anchored then return false end
+	if inst.Shape ~= Enum.PartType.Ball then return false end
+	local maxDim = math.max(inst.Size.X, inst.Size.Y, inst.Size.Z)
+	return maxDim >= 0.35 and maxDim <= 5.5
+end
+
+local function isCueBall(inst)
+	local n = string.lower(inst.Name)
+	if string.find(n, "cue") or string.find(n, "white") or string.find(n, "striker") then
+		return true
+	end
+	if inst.Color.R > 0.88 and inst.Color.G > 0.88 and inst.Color.B > 0.88 then
+		return true
+	end
+	return false
+end
+
+local function isEightBall(inst)
+	local n = string.lower(inst.Name)
+	if string.find(n, "8") or string.find(n, "eight") or string.find(n, "black") then
+		return true
+	end
+	if inst.Color.R < 0.15 and inst.Color.G < 0.15 and inst.Color.B < 0.15 then
+		return true
+	end
+	return false
+end
+
+local function isPocketCandidate(inst)
+	if not inst or not inst:IsA("BasePart") then return false end
+	local n = string.lower(inst.Name)
+	if string.find(n, "pocket") or string.find(n, "hole") or string.find(n, "cup") or string.find(n, "goal") then
+		return true
+	end
+	return false
+end
+
+local function getTablePockets(cueBall, referenceBalls)
+	local pockets = {}
+	local seen = {}
+
+	local function addPocketPos(pos)
+		for _, p in ipairs(pockets) do
+			if (p - pos).Magnitude < 1.2 then
+				return
+			end
+		end
+		table.insert(pockets, pos)
+	end
+
+	for _, obj in ipairs(Workspace:GetDescendants()) do
+		if isPocketCandidate(obj) and not seen[obj] then
+			seen[obj] = true
+			addPocketPos(obj.Position)
+		end
+	end
+
+	if #pockets >= 4 then
+		return pockets
+	end
+
+	local tableCenter = cueBall.Position
+	if #referenceBalls > 0 then
+		local sum = Vector3.zero
+		for _, b in ipairs(referenceBalls) do
+			sum += b.Position
+		end
+		tableCenter = (cueBall.Position + sum) / (#referenceBalls + 1)
+	end
+
+	local halfLen = 11.5
+	local halfWid = 5.8
+	local yPos = cueBall.Position.Y
+
+	local offsets = {
+		Vector3.new(-halfLen, 0, -halfWid),
+		Vector3.new(0,       0, -halfWid - 0.35),
+		Vector3.new(halfLen,  0, -halfWid),
+		Vector3.new(-halfLen, 0,  halfWid),
+		Vector3.new(0,       0,  halfWid + 0.35),
+		Vector3.new(halfLen,  0,  halfWid),
+	}
+
+	for _, off in ipairs(offsets) do
+		addPocketPos(Vector3.new(tableCenter.X + off.X, yPos, tableCenter.Z + off.Z))
+	end
+
+	return pockets
+end
+
+local function isPathClear(fromPos, toPos, ignoreInstances)
+	local delta = toPos - fromPos
+	local dist = delta.Magnitude
+	if dist < 0.1 then return true end
+
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ignoreInstances
+
+	local hit = Workspace:Raycast(fromPos, delta.Unit * dist, params)
+	if not hit then return true end
+
+	local hitDist = (hit.Position - fromPos).Magnitude
+	return hitDist >= (dist - 0.55)
+end
+
+local function computeBestPocketShot()
+	local cueBall = nil
+	local objectBalls = {}
+	local eightBall = nil
+	local allBalls = {}
+
+	for _, obj in ipairs(Workspace:GetDescendants()) do
+		if isBallPart(obj) then
+			table.insert(allBalls, obj)
+			if isCueBall(obj) then
+				cueBall = obj
+			elseif isEightBall(obj) then
+				eightBall = obj
+			else
+				table.insert(objectBalls, obj)
+			end
+		end
+	end
+
+	if not cueBall then
+		return nil, false, "ไม่พบลูกขาวบนโต๊ะ"
+	end
+
+	local onlyOneBlackLeft = (eightBall ~= nil) and (#objectBalls == 0)
+	local candidates = {}
+
+	if forceEightBallMode and eightBall then
+		table.insert(candidates, eightBall)
+	elseif onlyOneBlackLeft and eightBall then
+		table.insert(candidates, eightBall)
+	else
+		if #objectBalls > 0 then
+			candidates = objectBalls
+		elseif eightBall then
+			table.insert(candidates, eightBall)
+		end
+	end
+
+	if #candidates == 0 then
+		return nil, onlyOneBlackLeft, "ไม่พบลูกเป้าบนโต๊ะ"
+	end
+
+	local pockets = getTablePockets(cueBall, allBalls)
+	local ballRadius = math.max(cueBall.Size.X, cueBall.Size.Z) * 0.5
+	if ballRadius < 0.25 then ballRadius = 0.55 end
+
+	local bestShot = nil
+	local bestScore = -math.huge
+
+	for _, targetBall in ipairs(candidates) do
+		local tPos = Vector3.new(targetBall.Position.X, cueBall.Position.Y, targetBall.Position.Z)
+		local cPos = Vector3.new(cueBall.Position.X, cueBall.Position.Y, cueBall.Position.Z)
+
+		for pIdx, pocketPos in ipairs(pockets) do
+			local pFlat = Vector3.new(pocketPos.X, cueBall.Position.Y, pocketPos.Z)
+			local toPocket = pFlat - tPos
+			local distToPocket = toPocket.Magnitude
+
+			if distToPocket > 0.3 then
+				local pocketDir = toPocket.Unit
+				local contactPos = tPos - (pocketDir * (ballRadius * 2.0))
+				local toContact = contactPos - cPos
+				local distCueToContact = toContact.Magnitude
+
+				if distCueToContact > 0.25 then
+					local cueDir = toContact.Unit
+					local alignment = math.clamp(cueDir:Dot(pocketDir), -1, 1)
+
+					if alignment > 0.15 then
+						local clearCue = isPathClear(cPos + cueDir * (ballRadius * 1.2), contactPos, allBalls)
+						local clearPocket = isPathClear(tPos + pocketDir * (ballRadius * 1.2), pFlat, allBalls)
+
+						local totalDist = distCueToContact + distToPocket
+						local score = (alignment * 120) - (totalDist * 1.6)
+						if clearCue then score += 45 else score -= 55 end
+						if clearPocket then score += 55 else score -= 65 end
+
+						if onlyOneBlackLeft or isEightBall(targetBall) then
+							score += (alignment * 60)
+							if clearCue and clearPocket then
+								score += 50
+							end
+						end
+
+						if score > bestScore then
+							bestScore = score
+							local suggestedPower = math.clamp(math.floor(35 + (totalDist * 1.9) + powerOffset), 20, 100)
+							bestShot = {
+								cueBall = cueBall,
+								targetBall = targetBall,
+								contactPos = contactPos,
+								pocketPos = pFlat,
+								pocketIndex = pIdx,
+								alignment = alignment,
+								clearPath = (clearCue and clearPocket),
+								power = suggestedPower,
+								isEight = isEightBall(targetBall)
+							}
+						end
+					end
+				end
+			end
+		end
+	end
+
+	if not bestShot then
+		local fallbackBall = candidates[1]
+		local nearestPocket = pockets[1] or (fallbackBall.Position + Vector3.new(0, 0, 6))
+		local tFlat = Vector3.new(fallbackBall.Position.X, cueBall.Position.Y, fallbackBall.Position.Z)
+		local pFlat = Vector3.new(nearestPocket.X, cueBall.Position.Y, nearestPocket.Z)
+		local dir = (pFlat - tFlat).Magnitude > 0.05 and (pFlat - tFlat).Unit or Vector3.new(0, 0, -1)
+		local contactPos = tFlat - (dir * (ballRadius * 2))
+
+		bestShot = {
+			cueBall = cueBall,
+			targetBall = fallbackBall,
+			contactPos = contactPos,
+			pocketPos = pFlat,
+			pocketIndex = 1,
+			alignment = 0.5,
+			clearPath = false,
+			power = math.clamp(65 + powerOffset, 25, 100),
+			isEight = isEightBall(fallbackBall)
+		}
+	end
+
+	return bestShot, onlyOneBlackLeft, nil
+end
+
+local function updatePreviewLines(plan)
+	if not autoPocketEnabled or not plan then
+		cueLinePart.Parent = nil
+		pocketLinePart.Parent = nil
+		ghostBallPart.Parent = nil
+		return
+	end
+
+	local p0 = plan.cueBall.Position
+	local p1 = plan.contactPos
+	local p2 = plan.pocketPos
+
+	local d1 = (p1 - p0).Magnitude
+	if d1 > 0.1 then
+		cueLinePart.Parent = Workspace
+		cueLinePart.Color = plan.isEight and Color3.fromRGB(255, 80, 130) or Color3.fromRGB(0, 235, 170)
+		cueLinePart.Size = Vector3.new(0.09, 0.09, d1)
+		cueLinePart.CFrame = CFrame.lookAt(p0, p1) * CFrame.new(0, 0, -d1 * 0.5)
+	else
+		cueLinePart.Parent = nil
+	end
+
+	local d2 = (p2 - p1).Magnitude
+	if d2 > 0.1 then
+		pocketLinePart.Parent = Workspace
+		pocketLinePart.Color = plan.clearPath and Color3.fromRGB(90, 255, 160) or Color3.fromRGB(255, 185, 50)
+		pocketLinePart.Size = Vector3.new(0.08, 0.08, d2)
+		pocketLinePart.CFrame = CFrame.lookAt(p1, p2) * CFrame.new(0, 0, -d2 * 0.5)
+	else
+		pocketLinePart.Parent = nil
+	end
+
+	ghostBallPart.Parent = Workspace
+	ghostBallPart.CFrame = CFrame.new(p1)
+end
+
+local function alignCameraToShot(plan)
+	if not plan then return false end
+
+	local flatCue = Vector3.new(plan.cueBall.Position.X, 0, plan.cueBall.Position.Z)
+	local flatContact = Vector3.new(plan.contactPos.X, 0, plan.contactPos.Z)
+	local aimDir = flatContact - flatCue
+	if aimDir.Magnitude < 0.05 then return false end
+	aimDir = aimDir.Unit
+
+	local yLevel = plan.cueBall.Position.Y
+	local desiredCamPos = flatCue - (aimDir * 11) + Vector3.new(0, 9.5, 0)
+	local lookTarget = Vector3.new(flatContact.X, yLevel + 0.4, flatContact.Z)
+
+	local curPos = camera.CFrame.Position
+	local smoothPos = curPos:Lerp(Vector3.new(desiredCamPos.X, yLevel + 9.5, desiredCamPos.Z), 0.28)
+	camera.CFrame = CFrame.lookAt(smoothPos, lookTarget)
+	return true
+end
+
+local function executeAutoShot(powerPct)
+	local vp = camera.ViewportSize
+	local touchX = vp.X * 0.5
+	local touchY = vp.Y * 0.55
+
+	pcall(function()
+		VirtualInputManager:SendMouseButtonEvent(touchX, touchY, 0, true, game, 1)
+	end)
+
+	local chargeSec = math.clamp((powerPct / 100) * 0.65, 0.12, 0.75)
+	task.wait(chargeSec)
+
+	pcall(function()
+		VirtualInputManager:SendMouseButtonEvent(touchX, touchY, 0, false, game, 1)
+	end)
+end
+
+local function refreshUI(isOn)
+	if isOn then
+		AutoSinkBtn.Text = "AUTO POCKET : ON"
+		AutoSinkBtn.BackgroundColor3 = Color3.fromRGB(0, 155, 130)
+		AutoSinkBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+		QuickBtn.BackgroundColor3 = Color3.fromRGB(0, 155, 130)
+	else
+		AutoSinkBtn.Text = "AUTO POCKET : OFF"
+		AutoSinkBtn.BackgroundColor3 = Color3.fromRGB(28, 32, 46)
+		AutoSinkBtn.TextColor3 = Color3.fromRGB(220, 230, 250)
+		QuickBtn.BackgroundColor3 = Color3.fromRGB(28, 32, 46)
+		cueLinePart.Parent = nil
+		pocketLinePart.Parent = nil
+		ghostBallPart.Parent = nil
+		StatusLabel.Text = "ปิดโหมดเล่นอัตโนมัติลงหลุมแล้ว"
+		StatusLabel.TextColor3 = Color3.fromRGB(165, 180, 205)
+	end
+end
+
+local function stopAutoPocket()
+	autoPocketEnabled = false
+	currentPlan = nil
+	if previewConn then
+		previewConn:Disconnect()
+		previewConn = nil
+	end
+	if autoThread then
+		task.cancel(autoThread)
+		autoThread = nil
+	end
+	refreshUI(false)
+end
+
+local function startAutoPocket()
+	stopAutoPocket()
+	autoPocketEnabled = true
+	refreshUI(true)
+	StatusLabel.Text = "กำลังสแกนลูกบอลและหาหลุม..."
+	StatusLabel.TextColor3 = Color3.fromRGB(120, 255, 190)
+
+	previewConn = RunService.RenderStepped:Connect(function()
+		if not autoPocketEnabled then return end
+		updatePreviewLines(currentPlan)
+	end)
+
+	autoThread = task.spawn(function()
+		while autoPocketEnabled do
+			local plan, onlyBlackLeft, errMsg = computeBestPocketShot()
+			currentPlan = plan
+
+			if plan then
+				local moving = plan.cueBall.AssemblyLinearVelocity.Magnitude > 0.35
+					or plan.targetBall.AssemblyLinearVelocity.Magnitude > 0.35
+
+				if moving then
+					StatusLabel.Text = "รอลูกบนโต๊ะหยุดนิ่ง..."
+					StatusLabel.TextColor3 = Color3.fromRGB(255, 215, 90)
+					task.wait(0.35)
+				else
+					local chancePct = math.clamp(math.floor(plan.alignment * 100), 15, 99)
+					if onlyBlackLeft or plan.isEight then
+						StatusLabel.Text = string.format("ลูกดำ! หลุม#%d โอกาส %d%% แรง %d%%", plan.pocketIndex, chancePct, plan.power)
+						StatusLabel.TextColor3 = Color3.fromRGB(255, 105, 150)
+					else
+						StatusLabel.Text = string.format("เล็งหลุม#%d โอกาส %d%% แรง %d%%", plan.pocketIndex, chancePct, plan.power)
+						StatusLabel.TextColor3 = Color3.fromRGB(120, 255, 190)
+					end
+
+					for _ = 1, 9 do
+						if not autoPocketEnabled then break end
+						alignCameraToShot(plan)
+						task.wait(0.04)
+					end
+
+					if autoPocketEnabled then
+						StatusLabel.Text = "กำลังแทงลงหลุม..."
+						StatusLabel.TextColor3 = Color3.fromRGB(0, 235, 255)
+						executeAutoShot(plan.power)
+						task.wait(1.25)
+					end
+				end
+			else
+				StatusLabel.Text = errMsg or "กำลังรอเริ่มตา..."
+				StatusLabel.TextColor3 = Color3.fromRGB(185, 195, 215)
+				task.wait(0.5)
+			end
+		end
+	end)
+end
+
+local function toggleAutoPocket()
+	if togglingDebounce then return end
+	togglingDebounce = true
+	if autoPocketEnabled then
+		stopAutoPocket()
+	else
+		startAutoPocket()
+	end
+	task.delay(0.15, function()
+		togglingDebounce = false
+	end)
+end
+
+AutoSinkBtn.MouseButton1Click:Connect(toggleAutoPocket)
+QuickBtn.MouseButton1Click:Connect(toggleAutoPocket)
+
+EightModeBtn.MouseButton1Click:Connect(function()
+	forceEightBallMode = not forceEightBallMode
+	if forceEightBallMode then
+		EightModeBtn.Text = "8-BALL : ALWAYS TARGET 8"
+		EightModeBtn.TextColor3 = Color3.fromRGB(255, 110, 150)
+	else
+		EightModeBtn.Text = "8-BALL : AUTO WHEN LAST"
+		EightModeBtn.TextColor3 = Color3.fromRGB(130, 235, 255)
+	end
+end)
+
+PowerUpBtn.MouseButton1Click:Connect(function()
+	powerOffset = math.clamp(powerOffset + 5, -25, 25)
+	PowerLabel.Text = (powerOffset >= 0 and "+" or "") .. tostring(powerOffset) .. "% PWR"
+end)
+
+PowerDownBtn.MouseButton1Click:Connect(function()
+	powerOffset = math.clamp(powerOffset - 5, -25, 25)
+	PowerLabel.Text = (powerOffset >= 0 and "+" or "") .. tostring(powerOffset) .. "% PWR"
+end)
+
+OpenBtn.MouseButton1Click:Connect(function()
+	MainFrame.Visible = not MainFrame.Visible
+end)
+
+CloseBtn.MouseButton1Click:Connect(function()
+	MainFrame.Visible = false
+end)
